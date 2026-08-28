@@ -1,14 +1,63 @@
-{#
-| Variable         | Type       | Description                                                         |
-|------------------|------------|---------------------------------------------------------------------|
-| page             | object     |                                                                     |
-| page.title       | string     | *could be html                                                      |
-| page.slug        | string     | ex: "cat.show"                                                      |
-#}
 {% extends "layouts.master" %}
 {% block content %}
-    {% component home %}
-{% endblock %}
-{% block scripts %}
-    <script defer src="{{ 'home.js' | asset }}"></script>
+<section class="worlds-hero worlds-container">
+  <div class="worlds-hero__content">
+    <span class="eyebrow">WORLDS / CURATED COMMERCE</span>
+    <h1>{{ language.code == 'ar' ? 'اكتشف عالمك القادم' : 'DISCOVER YOUR NEXT WORLD' }}</h1>
+    <p>{{ language.code == 'ar' ? 'بدل أن تضيع بين آلاف الخيارات، ابدأ بعالم يشبه احتياجك. نختار لك منتجات عملية ومميزة للسفر، والعناية، والمنزل، والتنظيم، وكل ما يجعل يومك أسهل.' : 'Skip endless choice. Pick a world and discover carefully selected products for travel, beauty, home, organization and smart finds.' }}</p>
+    <div class="worlds-hero__actions">
+      <a class="worlds-btn worlds-btn--dark" href="#worlds">{{ language.code == 'ar' ? 'استكشف العوالم' : 'EXPLORE WORLDS' }}</a>
+      <a class="worlds-btn worlds-btn--ghost" href="{{ store.url }}/products">{{ language.code == 'ar' ? 'تسوّق كل المنتجات' : 'SHOP PRODUCTS' }}</a>
+    </div>
+  </div>
+  <div class="worlds-hero-art" aria-hidden="true">
+  <div class="world-orbit orbit-travel"><span class="world-orbit__label">TRAVEL</span><strong>رحلة أخف</strong></div>
+  <div class="world-orbit orbit-care"><span class="world-orbit__label">CARE</span><strong>عناية أبسط</strong></div>
+  <div class="world-orbit orbit-home"><span class="world-orbit__label">HOME</span><strong>بيت أرتب</strong></div>
+  <div class="world-orbit orbit-smart"><span class="world-orbit__label">SMART</span><strong>اختيارات أذكى</strong></div>
+</div>
+</section>
+
+<section id="worlds" class="worlds-section worlds-container">
+ <div class="section-head"><div><span class="eyebrow">SHOP BY WORLD</span><h2>{{ language.code == 'ar' ? 'اختر عالمك' : 'SHOP BY WORLD' }}</h2></div><span class="section-kicker">01 — 06</span></div>
+ <div class="world-grid world-grid--six">
+  <a class="world-card world-card--escape world-card--wide" href="{{ store.url }}/products"><small>01 / TRAVEL</small><h3>{{ language.code == 'ar' ? 'رحلة 5 أيام' : '5-DAY ESCAPE' }}</h3><p>{{ language.code == 'ar' ? 'كل ما تحتاجه لرحلة أخف، أرتب وأسهل.' : 'Travel essentials for a lighter, smarter bag.' }}</p></a>
+  <a class="world-card world-card--beauty" href="{{ store.url }}/products"><small>02 / BEAUTY</small><h3>{{ language.code == 'ar' ? 'تجديد روتينك' : 'BEAUTY RESET' }}</h3><p>{{ language.code == 'ar' ? 'تفاصيل صغيرة تصنع فرقًا في عنايتك اليومية.' : 'Small upgrades for an easier routine.' }}</p></a>
+  <a class="world-card world-card--home" href="{{ store.url }}/products"><small>03 / HOME</small><h3>{{ language.code == 'ar' ? 'شقة جديدة' : 'NEW APARTMENT' }}</h3><p>{{ language.code == 'ar' ? 'أشياء عملية تحتاجها فعلًا.' : 'Practical things you actually need.' }}</p></a>
+  <a class="world-card world-card--bath" href="{{ store.url }}/products"><small>04 / RESET</small><h3>{{ language.code == 'ar' ? 'لمسة جديدة لحمامك' : 'BATHROOM GLOW-UP' }}</h3><p>{{ language.code == 'ar' ? 'تنظيم أذكى، تفاصيل أجمل، وروتين يومي أكثر راحة.' : 'Organization and care for a calmer space.' }}</p></a>
+  <a class="world-card world-card--airport" href="{{ store.url }}/products"><small>05 / MOVE</small><h3>{{ language.code == 'ar' ? 'جاهزة للمطار' : 'AIRPORT GIRL' }}</h3><p>{{ language.code == 'ar' ? 'اختيارات عملية وأنيقة تجعل التنقل أسهل.' : 'Smart picks for moving through travel days.' }}</p></a>
+  <a class="world-card world-card--car" href="{{ store.url }}/products"><small>06 / DRIVE</small><h3>{{ language.code == 'ar' ? 'سيارتك، بشكل أرتب' : 'CAR GLOW-UP' }}</h3><p>{{ language.code == 'ar' ? 'تفاصيل ذكية للتنظيم والراحة في كل مشوار.' : 'Organization, comfort and smart road finds.' }}</p></a>
+ </div>
+</section>
+
+<section class="worlds-category-strip">
+ <div class="worlds-container">
+  <span class="eyebrow">EXPLORE</span>
+  <div class="category-links">
+    <a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'السفر' : 'TRAVEL' }}</a>
+    <a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'الجمال والعناية' : 'BEAUTY & CARE' }}</a>
+    <a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'المنزل والتنظيم' : 'HOME & ORGANIZATION' }}</a>
+    <a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'اختيارات ذكية' : 'SMART FINDS' }}</a>
+    <a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'وصل حديثًا' : 'NEW IN' }}</a>
+  </div>
+ </div>
+</section>
+
+<section class="worlds-section worlds-container worlds-products">
+ <div class="section-head"><div><span class="eyebrow">THE WORLDS EDIT</span><h2>{{ language.code == 'ar' ? 'مختارات WORLDS' : 'WORLDS PICKS' }}</h2></div><a href="{{ store.url }}/products">{{ language.code == 'ar' ? 'عرض الكل' : 'VIEW ALL' }} →</a></div>
+ <salla-products-slider data-testid="store-home-latest" source="latest" limit="8"></salla-products-slider>
+</section>
+
+<section class="worlds-build worlds-container">
+  <div><span class="eyebrow">COMING NEXT / BUILD YOUR WORLD</span><h2>{{ language.code == 'ar' ? 'اختَر ما يناسبك. بدّل ما لا يناسبك. وابنِ عالمك بطريقتك.' : 'KEEP. SWAP. REMOVE. BUILD.' }}</h2><p>{{ language.code == 'ar' ? 'نعمل على تطوير تجربة تمنحك نقطة بداية جاهزة، ثم تتيح لك تعديل اختياراتك حسب احتياجك قبل الشراء. تجربة WORLDS الكاملة ستُطلق تدريجيًا.' : 'The next WORLDS experience starts with a ready-made world, then lets you customize it before buying. We are rolling this out in stages.' }}</p></div>
+  <div class="worlds-build-steps"><span>KEEP</span><span>SWAP</span><span>REMOVE</span><span>BUY</span></div>
+</section>
+
+<section class="worlds-values worlds-container">
+ <article><span>01</span><h3>{{ language.code == 'ar' ? 'مختارة بعناية، لا بالصدفة' : 'CURATED, NOT RANDOM' }}</h3><p>{{ language.code == 'ar' ? 'كل منتج نختاره له سبب ودور واضح داخل عالمه.' : 'Products are selected for a clear role inside each world.' }}</p></article>
+ <article><span>02</span><h3>{{ language.code == 'ar' ? 'تجربة أبسط' : 'LESS SEARCHING' }}</h3><p>{{ language.code == 'ar' ? 'خيارات أقل، وضوح أكثر، ووقت أقل يضيع في البحث.' : 'Shopping is organized around real needs, not endless grids.' }}</p></article>
+ <article><span>03</span><h3>{{ language.code == 'ar' ? 'تسوّق بسهولة' : 'SALLA CHECKOUT' }}</h3><p>{{ language.code == 'ar' ? 'من الاختيار إلى إتمام الطلب، تجربة واضحة ومباشرة دون تعقيد.' : 'Cart, checkout and orders are handled through Salla.' }}</p></article>
+</section>
+
+<section class="worlds-promise"><div class="worlds-container"><span>WORLDS</span><h2>{{ language.code == 'ar' ? 'بحث أقل. اختيارات أذكى. عوالم أقرب إلى حياتك.' : 'LESS SEARCHING. SMARTER PICKS. WORLDS BUILT AROUND LIFE.' }}</h2></div></section>
 {% endblock %}

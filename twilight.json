@@ -1,9 +1,9 @@
 {
     "name": {
-        "ar": "رائد",
-        "en": "Theme Raed"
+        "ar": "WORLDS",
+        "en": "WORLDS"
     },
-    "repository": "https://github.com/SallaApp/theme-raed",
+    "repository": "https://github.com/maisonroyalear-prog/worlds-salla-theme",
     "author_email": "support@salla.sa",
     "features": [
         "mega-menu",
@@ -1135,4 +1135,3 @@
         "en": "A wide range of features to support your business and provide an exciting shopping experience for your customers"
     }
 }
-
