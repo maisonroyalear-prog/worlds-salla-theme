@@ -1,0 +1,168 @@
+name: Install WORLDS Theme Safely
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/install-worlds-theme-safe.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  install-worlds-theme:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create rollback tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git rev-parse "worlds-raed-backup" >/dev/null 2>&1; then
+            git tag -a worlds-raed-backup -m "Backup before WORLDS theme overlay"
+            git push origin worlds-raed-backup
+          fi
+
+      - name: Install WORLDS as a safe overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="WORLDS_SALLA_THEME_V2_3_MOBILE_FIXED_FINAL.zip"
+          TEMP_DIR="$(mktemp -d)"
+          test -f "$ZIP"
+          unzip -q -o "$ZIP" -d "$TEMP_DIR"
+
+          # 1) Preserve Raed's compiled runtime.
+          # WORLDS styles/scripts are added alongside app.css/app.js, never replacing them.
+          cp -f "$TEMP_DIR/public/app.css" ./public/worlds.css
+          cp -f "$TEMP_DIR/public/app.js"  ./public/worlds.js
+
+          # 2) Apply only the storefront areas already reviewed visually.
+          cp -f "$TEMP_DIR/src/views/pages/index.twig" ./src/views/pages/index.twig
+          cp -f "$TEMP_DIR/src/views/components/header/header.twig" ./src/views/components/header/header.twig
+          cp -f "$TEMP_DIR/src/views/components/footer/footer.twig" ./src/views/components/footer/footer.twig
+
+          # Use Raed's tested custom main menu so mobile navigation remains functional.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/views/components/header/header.twig")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+              '<div class="worlds-main-menu worlds-container"><salla-menu data-testid="store-header-menu" source="main"></salla-menu></div>',
+              '<div class="worlds-main-menu worlds-container"><custom-main-menu></custom-main-menu></div>'
+          )
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          # Match the real Salla homepage hero to the approved mobile preview.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("src/views/pages/index.twig")
+          s = p.read_text(encoding="utf-8")
+          replacement = '''<div class="worlds-hero-art" aria-hidden="true">
+            <div class="world-orbit orbit-travel"><span class="world-orbit__label">TRAVEL</span><strong>رحلة أخف</strong></div>
+            <div class="world-orbit orbit-care"><span class="world-orbit__label">CARE</span><strong>عناية أبسط</strong></div>
+            <div class="world-orbit orbit-home"><span class="world-orbit__label">HOME</span><strong>بيت أرتب</strong></div>
+            <div class="world-orbit orbit-smart"><span class="world-orbit__label">SMART</span><strong>اختيارات أذكى</strong></div>
+          </div>'''
+          s = re.sub(
+              r'<div class="worlds-hero__art" aria-hidden="true">.*?</div>\s*</section>',
+              replacement + '\n</section>',
+              s,
+              count=1,
+              flags=re.S
+          )
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          # 3) Keep Raed's official master layout and inject WORLDS assets idempotently.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/views/layouts/master.twig")
+          s = p.read_text(encoding="utf-8")
+
+          css_marker = "{{ 'worlds.css' | asset }}"
+          if css_marker not in s:
+              anchor = '<link rel="stylesheet" href="{{ \'app.css\' | asset }}">'
+              s = s.replace(
+                  anchor,
+                  anchor + '\n    <link rel="stylesheet" href="{{ \'worlds.css\' | asset }}">'
+              )
+
+          js_marker = "{{ 'worlds.js' | asset }}"
+          if js_marker not in s:
+              anchor = '<script defer crossorigin="anonymous" src="{{ \'app.js\' | asset }}"></script>'
+              s = s.replace(
+                  anchor,
+                  anchor + '\n<script defer src="{{ \'worlds.js\' | asset }}"></script>'
+              )
+
+          # Add the WORLDS body class without removing Raed's functional classes.
+          if ' worlds-theme ' not in s:
+              s = s.replace(
+                  '<body id="app" class="theme-raed overflow-x-hidden',
+                  '<body id="app" class="theme-raed worlds-theme overflow-x-hidden'
+              )
+
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          # 4) Preserve ALL official Twilight features/settings/components.
+          # Change metadata only; do not replace the whole twilight.json.
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p = Path("twilight.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["name"] = {"ar": "WORLDS", "en": "WORLDS"}
+          data["repository"] = "https://github.com/maisonroyalear-prog/worlds-salla-theme"
+          data["author_email"] = "maisonroyale.ar@gmail.com"
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+          PY
+
+      - name: Sanity checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s public/app.css
+          test -s public/app.js
+          test -s public/worlds.css
+          test -s public/worlds.js
+          test -s src/views/layouts/master.twig
+          test -s src/views/pages/index.twig
+          python3 -m json.tool twilight.json >/dev/null
+          grep -q "worlds.css" src/views/layouts/master.twig
+          grep -q "worlds.js" src/views/layouts/master.twig
+          grep -q "worlds-hero-art" src/views/pages/index.twig
+
+      - name: Commit safe WORLDS overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add \
+            public/worlds.css \
+            public/worlds.js \
+            src/views/layouts/master.twig \
+            src/views/pages/index.twig \
+            src/views/components/header/header.twig \
+            src/views/components/footer/footer.twig \
+            twilight.json
+
+          if git diff --cached --quiet; then
+            echo "No WORLDS changes to commit."
+          else
+            git commit -m "Install safe WORLDS storefront overlay"
+            git push
+          fi
