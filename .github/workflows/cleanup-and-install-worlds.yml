@@ -1,0 +1,203 @@
+name: Clean Repository and Install WORLDS
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/cleanup-and-install-worlds.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup-and-install:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git identity
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Remove unrelated PDFs from workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          find .github/workflows -maxdepth 1 -type f -iname '*.pdf' -print -delete
+
+      - name: Create rollback tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git rev-parse "worlds-raed-backup" >/dev/null 2>&1; then
+            git tag worlds-raed-backup
+            git push origin worlds-raed-backup
+          fi
+
+      - name: Install WORLDS as safe overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="WORLDS_SALLA_THEME_V2_3_MOBILE_FIXED_FINAL.zip"
+          TEMP_DIR="$(mktemp -d)"
+
+          test -f "$ZIP"
+          unzip -q -o "$ZIP" -d "$TEMP_DIR"
+
+          test -f "$TEMP_DIR/public/app.css"
+          test -f "$TEMP_DIR/public/app.js"
+          test -f "$TEMP_DIR/src/views/pages/index.twig"
+          test -f "$TEMP_DIR/src/views/components/header/header.twig"
+          test -f "$TEMP_DIR/src/views/components/footer/footer.twig"
+
+          # Keep Raed runtime intact; add WORLDS assets alongside it.
+          cp -f "$TEMP_DIR/public/app.css" ./public/worlds.css
+          cp -f "$TEMP_DIR/public/app.js"  ./public/worlds.js
+
+          # Apply reviewed WORLDS storefront areas only.
+          cp -f "$TEMP_DIR/src/views/pages/index.twig" ./src/views/pages/index.twig
+          cp -f "$TEMP_DIR/src/views/components/header/header.twig" ./src/views/components/header/header.twig
+          cp -f "$TEMP_DIR/src/views/components/footer/footer.twig" ./src/views/components/footer/footer.twig
+
+          # Preserve Raed's tested main/mobile menu component.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/views/components/header/header.twig")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+              '<div class="worlds-main-menu worlds-container"><salla-menu data-testid="store-header-menu" source="main"></salla-menu></div>',
+              '<div class="worlds-main-menu worlds-container"><custom-main-menu></custom-main-menu></div>'
+          )
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          # Ensure the live hero matches the approved mobile-safe V2.3 structure.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          p = Path("src/views/pages/index.twig")
+          s = p.read_text(encoding="utf-8")
+
+          replacement = '''<div class="worlds-hero-art" aria-hidden="true">
+            <div class="world-orbit orbit-travel"><span class="world-orbit__label">TRAVEL</span><strong>رحلة أخف</strong></div>
+            <div class="world-orbit orbit-care"><span class="world-orbit__label">CARE</span><strong>عناية أبسط</strong></div>
+            <div class="world-orbit orbit-home"><span class="world-orbit__label">HOME</span><strong>بيت أرتب</strong></div>
+            <div class="world-orbit orbit-smart"><span class="world-orbit__label">SMART</span><strong>اختيارات أذكى</strong></div>
+          </div>'''
+
+          s2, count = re.subn(
+              r'<div class="worlds-hero__art" aria-hidden="true">.*?</div>\s*</section>',
+              replacement + '\n</section>',
+              s,
+              count=1,
+              flags=re.S
+          )
+
+          if count == 0 and 'worlds-hero-art' not in s:
+              raise SystemExit("Expected WORLDS hero block not found")
+
+          p.write_text(s2 if count else s, encoding="utf-8")
+          PY
+
+          # Keep official Raed master layout and inject WORLDS assets.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("src/views/layouts/master.twig")
+          s = p.read_text(encoding="utf-8")
+
+          if "{{ 'worlds.css' | asset }}" not in s:
+              anchor = '<link rel="stylesheet" href="{{ \'app.css\' | asset }}">'
+              if anchor not in s:
+                  raise SystemExit("Raed app.css anchor not found")
+              s = s.replace(
+                  anchor,
+                  anchor + '\n    <link rel="stylesheet" href="{{ \'worlds.css\' | asset }}">'
+              )
+
+          if "{{ 'worlds.js' | asset }}" not in s:
+              anchor = '<script defer crossorigin="anonymous" src="{{ \'app.js\' | asset }}"></script>'
+              if anchor not in s:
+                  raise SystemExit("Raed app.js anchor not found")
+              s = s.replace(
+                  anchor,
+                  anchor + '\n<script defer src="{{ \'worlds.js\' | asset }}"></script>'
+              )
+
+          if 'theme-raed worlds-theme overflow-x-hidden' not in s:
+              s = s.replace(
+                  '<body id="app" class="theme-raed overflow-x-hidden',
+                  '<body id="app" class="theme-raed worlds-theme overflow-x-hidden'
+              )
+
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          # Preserve official Twilight configuration; update metadata only.
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          p = Path("twilight.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          data["name"] = {"ar": "WORLDS", "en": "WORLDS"}
+          data["repository"] = "https://github.com/maisonroyalear-prog/worlds-salla-theme"
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+          PY
+
+      - name: Sanity checks
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # No unrelated PDFs may remain in workflows.
+          if find .github/workflows -maxdepth 1 -type f -iname '*.pdf' | grep -q .; then
+            echo "PDF cleanup failed"
+            exit 1
+          fi
+
+          test -s public/app.css
+          test -s public/app.js
+          test -s public/worlds.css
+          test -s public/worlds.js
+          test -s src/views/layouts/master.twig
+          test -s src/views/pages/index.twig
+
+          python3 -m json.tool twilight.json >/dev/null
+
+          grep -q "worlds.css" src/views/layouts/master.twig
+          grep -q "worlds.js" src/views/layouts/master.twig
+          grep -q "worlds-hero-art" src/views/pages/index.twig
+          grep -q "custom-main-menu" src/views/components/header/header.twig
+
+      - name: Commit cleanup and WORLDS overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git add -A .github/workflows
+          git add \
+            public/worlds.css \
+            public/worlds.js \
+            src/views/layouts/master.twig \
+            src/views/pages/index.twig \
+            src/views/components/header/header.twig \
+            src/views/components/footer/footer.twig \
+            twilight.json
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Clean repository and install WORLDS storefront"
+            git push
+          fi
